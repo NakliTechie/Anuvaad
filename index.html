@@ -1283,8 +1283,58 @@ class BPETokenizer {
     });
     $charCount.textContent = `${$input.value.length} chars`;
 
-    // --- Fetch with progress --------------------------------------------
+    // --- Fetch with progress + IndexedDB caching ------------------------
+    // HF Hub returns 302 → fresh signed S3 URL on every request, so the
+    // browser HTTP cache (URL-keyed) misses every visit. Cache Storage API
+    // also rejects our largest entries with "Unexpected internal error"
+    // (Chromium's per-entry limit). IndexedDB stores 500MB+ Blobs reliably.
+    const IDB_NAME = "anuvaad-model-cache";
+    const IDB_STORE = "files";
+
+    function _idbOpen() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "url" });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+    async function _idbGet(db, url) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(url);
+        req.onsuccess = (e) => resolve(e.target.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+    async function _idbPut(db, url, blob) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        const req = tx.objectStore(IDB_STORE).put({ url, blob });
+        req.onsuccess = () => resolve();
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
     async function fetchWithProgress(url, onProgress) {
+      // IndexedDB hit?
+      let db = null;
+      try { db = await _idbOpen(); } catch { /* private mode / no IDB */ }
+      if (db) {
+        try {
+          const row = await _idbGet(db, url);
+          if (row && row.blob) {
+            onProgress(1.0);
+            return new Uint8Array(await row.blob.arrayBuffer());
+          }
+        } catch (e) { console.warn("idb get failed:", e); }
+      }
+      // Miss — fetch with progress streaming.
       const r = await fetch(url);
       if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${url}`);
       const total = +r.headers.get("Content-Length") || 0;
@@ -1301,6 +1351,11 @@ class BPETokenizer {
       const buf = new Uint8Array(received);
       let off = 0;
       for (const c of chunks) { buf.set(c, off); off += c.length; }
+      // Persist for next visit. Store as Blob — IDB handles 500MB+ reliably.
+      if (db) {
+        try { await _idbPut(db, url, new Blob([buf])); }
+        catch (e) { console.warn("idb put failed:", e); }
+      }
       return buf;
     }
 
