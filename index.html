@@ -1212,18 +1212,35 @@ class BPETokenizer {
     const HF_REPO = "naklitechie/indictrans2-en-indic-dist-200M-ONNX";
     const BASE = `https://huggingface.co/${HF_REPO}/resolve/main`;
 
+    // All 22 scheduled Indian languages IT2 supports. Three (Kashmiri,
+    // Manipuri, Sindhi) have two scripts each, expanded to separate buttons —
+    // so 25 entries. Ordered by speaker count, then alphabetic for the long tail.
     const TARGET_LANGS = [
-      ["hin_Deva", "हिन्दी",   "Hindi"],
-      ["ben_Beng", "বাংলা",    "Bengali"],
-      ["tam_Taml", "தமிழ்",    "Tamil"],
-      ["tel_Telu", "తెలుగు",   "Telugu"],
-      ["mar_Deva", "मराठी",    "Marathi"],
-      ["guj_Gujr", "ગુજરાતી",  "Gujarati"],
-      ["kan_Knda", "ಕನ್ನಡ",   "Kannada"],
-      ["mal_Mlym", "മലയാളം", "Malayalam"],
-      ["pan_Guru", "ਪੰਜਾਬੀ",   "Punjabi"],
-      ["ory_Orya", "ଓଡ଼ିଆ",    "Odia"],
-      ["urd_Arab", "اُردُو",   "Urdu"],
+      ["hin_Deva", "हिन्दी",       "Hindi"],
+      ["ben_Beng", "বাংলা",         "Bengali"],
+      ["tel_Telu", "తెలుగు",        "Telugu"],
+      ["mar_Deva", "मराठी",         "Marathi"],
+      ["tam_Taml", "தமிழ்",         "Tamil"],
+      ["urd_Arab", "اُردُو",        "Urdu"],
+      ["guj_Gujr", "ગુજરાતી",       "Gujarati"],
+      ["kan_Knda", "ಕನ್ನಡ",        "Kannada"],
+      ["ory_Orya", "ଓଡ଼ିଆ",         "Odia"],
+      ["mal_Mlym", "മലയാളം",       "Malayalam"],
+      ["pan_Guru", "ਪੰਜਾਬੀ",        "Punjabi"],
+      ["asm_Beng", "অসমীয়া",       "Assamese"],
+      ["mai_Deva", "मैथिली",        "Maithili"],
+      ["npi_Deva", "नेपाली",        "Nepali"],
+      ["san_Deva", "संस्कृतम्",     "Sanskrit"],
+      ["sat_Olck", "ᱥᱟᱱᱛᱟᱲᱤ",       "Santali"],
+      ["kas_Arab", "کأشُر",         "Kashmiri (Perso-Arabic)"],
+      ["kas_Deva", "कॉशुर",         "Kashmiri (Devanagari)"],
+      ["snd_Arab", "سنڌي",          "Sindhi (Perso-Arabic)"],
+      ["snd_Deva", "सिन्धी",        "Sindhi (Devanagari)"],
+      ["mni_Beng", "মৈতৈলোন্",      "Manipuri (Bangla)"],
+      ["mni_Mtei", "ꯃꯩꯇꯩꯂꯣꯟ",       "Manipuri (Meitei)"],
+      ["gom_Deva", "कोंकणी",        "Konkani"],
+      ["doi_Deva", "डोगरी",         "Dogri"],
+      ["brx_Deva", "बर'",           "Bodo"],
     ];
 
     const NUM_LAYERS = 18;
